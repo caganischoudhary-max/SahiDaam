@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SahiDaam – pricing helper for clothing shops</title>
+<style>
+  :root { --bg: #f5f6fb; --ink: #1b2130; --soft: #5b6478; --line: #e4e7ef;
+    --teal: #0d9488; --tealbg: #e6f7f5; --indigo: #4f46e5; --indigobg: #eceafe; --amber: #b45309; --amberbg: #fdf2e0;
+    --rose: #be185d; --rosebg: #fdecf3; --green: #15803d; --greenbg: #e7f6ec; --red: #b91c1c; --redbg: #fdeaea; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.5 system-ui, "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: linear-gradient(135deg, #0f766e, #4f46e5 60%, #be185d); color: #fff; padding: 18px 16px; text-align: center; }
+  header h1 { margin: 0; font-size: 30px; letter-spacing: .5px; } header p { margin: 2px 0 0; opacity: .92; }
+  .lang { margin-top: 10px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .lang button { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.6); border-radius: 999px; padding: 6px 14px; margin: 0; font-size: 15px; }
+  .lang button.on { background: #fff; color: #0f766e; }
+  main { max-width: 960px; margin: auto; padding: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .tile { border-radius: 14px; padding: 12px 14px; border: 1px solid var(--line); }
+  .tile span { display: block; font-size: 13px; color: var(--soft); text-transform: uppercase; letter-spacing: .5px; } .tile b { font-size: 22px; }
+  .t-cost { background: var(--tealbg); } .t-cost b { color: var(--teal); } .t-profit { background: var(--greenbg); } .t-profit b { color: var(--green); }
+  .t-profit.neg { background: var(--redbg); } .t-profit.neg b, .t-loss b { color: var(--red); } .t-loss { background: var(--redbg); }
+  .card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 18px; border: 1px solid var(--line); border-left: 7px solid var(--c); box-shadow: 0 2px 10px rgba(22,28,45,.06); }
+  .card h2 { margin: 0 0 14px; font-size: 21px; display: flex; align-items: center; gap: 10px; color: var(--c); }
+  .step { background: var(--cbg); color: var(--c); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; }
+  .c1 { --c: var(--teal); --cbg: var(--tealbg); } .c2 { --c: var(--indigo); --cbg: var(--indigobg); }
+  .c3 { --c: var(--amber); --cbg: var(--amberbg); } .c4 { --c: var(--rose); --cbg: var(--rosebg); }
+  label { display: block; margin-bottom: 12px; font-weight: 600; } .toggle label { display: inline-block; font-weight: normal; margin-right: 14px; }
+  input[type=number], input[type=text] { width: 100%; padding: 10px; font-size: 17px; border: 1px solid #c7ccd8; border-radius: 10px; margin-top: 4px; background: #fcfcff; }
+  input:focus, select:focus { outline: 2px solid var(--c); outline-offset: 1px; } input[type=range] { width: 100%; accent-color: var(--indigo); }
+  #stock-table input, #online-body input { min-width: 80px; padding: 6px; font-size: 15px; margin: 0; }
+  #online-body input[type=text] { min-width: 200px; } select { font-size: 15px; padding: 6px; border-radius: 8px; border: 1px solid #c7ccd8; background: #fff; }
+  .note { background: var(--cbg); padding: 11px 13px; border-radius: 10px; } .msg { background: #fff7e0; border-left: 4px solid #d9a200; padding: 10px 12px; border-radius: 8px; color: #6b4e00; }
+  .big { background: var(--greenbg); border: 1px dashed #9ed0b0; border-radius: 12px; padding: 12px; font-size: 22px; margin: 10px 0; }
+  .big small { display: block; font-size: 15px; color: var(--red); font-weight: 600; }
+  .scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 15px; }
+  th, td { border: 1px solid var(--line); padding: 7px; text-align: right; vertical-align: top; white-space: nowrap; }
+  th { background: var(--cbg); color: var(--c); font-size: 13px; text-transform: uppercase; letter-spacing: .4px; }
+  td:first-child, th:first-child { text-align: left; } td.wrap { white-space: normal; min-width: 220px; text-align: left; }
+  tr.r-LOSS td { background: var(--redbg); } tr.r-LOW td { background: var(--amberbg); } tr.r-OK td { background: var(--greenbg); }
+  .st { display: inline-block; padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 13px; color: #fff; }
+  .st.LOSS { background: var(--red); } .st.LOW { background: var(--amber); } .st.OK { background: var(--green); }
+  .pos-BELOW { color: var(--green); } .pos-IN { color: var(--indigo); } .pos-ABOVE { color: var(--red); }
+  .hidden-note { display: block; min-width: 150px; white-space: normal; font-size: 13px; color: var(--red); text-align: left; font-weight: 600; }
+  .banner { padding: 13px 15px; border-radius: 12px; font-weight: 700; margin-bottom: 10px; border: 1px solid transparent; }
+  .banner.grey { background: #eef0f6; color: #4a5265; } .banner.red { background: var(--redbg); color: #8a1c15; border-color: #f3c9c9; }
+  .banner.green { background: var(--greenbg); color: #14532d; border-color: #c3e6ce; }
+  button { font-size: 16px; padding: 9px 15px; margin: 4px 4px 4px 0; border: 0; border-radius: 10px; background: var(--c); color: #fff; cursor: pointer; font-weight: 600; }
+  button.del { background: #8a90a0; padding: 6px 10px; } button.go { background: var(--green); } button.wa { background: #128c4a; }
+  #stock-limits button { font-size: 14px; padding: 5px 10px; background: var(--indigo); }
+  .tag { background: #6a1b9a; color: #fff; padding: 3px 9px; border-radius: 999px; font-size: 13px; }
+  .formula { font-size: 14px; color: var(--soft); margin-top: 12px; } .formula li { margin-bottom: 4px; }
+  .chart { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 12px 0; background: #fff; }
+  .chart .scroll > div { padding: 0 18px; }
+  .chart-title { margin: 0; font-weight: 700; color: var(--c); }
+  .plot { position: relative; height: 170px; margin: 24px 0; display: flex; gap: 6px; }
+  .zero { position: absolute; left: 0; right: 0; border-top: 2px solid #9aa3b5; }
+  .col { position: relative; flex: 1; border-radius: 8px; } .col.mark { background: var(--indigobg); }
+  .bar { position: absolute; left: 14%; right: 14%; min-height: 2px; border-radius: 6px 6px 0 0; } .bar.down { border-radius: 0 0 6px 6px; }
+  .bar span { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 700; white-space: nowrap; color: var(--ink); }
+  .bar.up span { bottom: 100%; } .bar.down span { top: 100%; }
+  .bar.OK { background: linear-gradient(#34d399, #15803d); } .bar.LOW { background: linear-gradient(#fbbf24, #b45309); } .bar.LOSS { background: linear-gradient(#f87171, #b91c1c); }
+  .labels { display: flex; gap: 6px; } .labels span { flex: 1; text-align: center; font-size: 12px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .labels span.mark { font-weight: 800; color: var(--indigo); overflow: visible; }
+  .legend .bar { position: static; border-radius: 3px; }
+  .legend { font-size: 13px; color: var(--soft); margin: 4px 0 0; } .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin: 0 4px 0 10px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<header><h1>SahiDaam</h1><p data-t="tagline">Pricing helper for clothing shops</p>
+  <div class="lang"><button data-lang="en">English</button><button data-lang="hi">हिंदी</button><button data-lang="bn">বাংলা</button></div></header>
+<main>
+  <div class="tiles"><div class="tile t-cost"><span data-t="tileCost">Stock cost</span><b id="tile-cost">—</b></div>
+    <div class="tile t-profit" id="tile-profit-box"><span data-t="tileProfit">Expected profit</span><b id="tile-profit">—</b></div>
+    <div class="tile t-loss"><span data-t="tileLoss">Items below cost</span><b id="tile-loss">—</b></div></div>
+  <section class="card c1">
+    <h2><span class="step">1</span><span data-t="c1">My Costs</span></h2>
+    <label><span data-t="fixedL">Monthly fixed expenses ₹ (rent, salary, electricity)</span><input type="number" id="fixed" min="0" data-eg="30000"></label>
+    <label><span data-t="piecesL">Pieces sold per month (estimate)</span><input type="number" id="pieces" min="0" data-eg="300"></label>
+    <label><span data-t="extraL">Extra cost per piece ₹ (transport, tag, bag)</span><input type="number" id="extra" min="0" data-eg="20"></label>
+    <label><span data-t="profitL">Desired profit</span><input type="number" id="profit" min="0" data-eg="25"></label>
+    <div class="toggle">
+      <label><input type="radio" name="mode" id="mode-pct" checked> <span data-t="modePct">% on cost</span></label> <label><input type="radio" name="mode" id="mode-rs"> <span data-t="modeRs">₹ per piece</span></label>
+    </div>
+    <p id="costs-out" class="note"></p>
+  </section>
+
+  <section class="card c2">
+    <h2><span class="step">2</span><span data-t="c2">Price One Item</span></h2>
+    <label><span data-t="nameL">Item name</span><input type="text" id="item-name" data-tp="namePh"></label>
+    <label><span data-t="purchaseL">Purchase cost per piece ₹</span><input type="number" id="purchase" min="0" data-eg="400"></label>
+    <label><span data-t="tagL">Tag price ₹ (optional)</span><input type="number" id="tag" min="0" data-eg="799"></label>
+    <div id="item-out"></div>
+    <div id="disc-box" hidden>
+      <h3 data-t="discH">What a discount does to your profit</h3>
+      <div class="scroll" id="disc-table"></div>
+      <div id="limits"></div>
+      <label><span data-t="tryL">Try any discount:</span> <span id="slider-val">0</span>%<input type="range" id="slider" min="0" max="70" value="0"></label>
+      <div class="scroll" id="slider-out"></div>
+      <div id="item-chart"></div>
+    </div>
+    <ul class="formula"><li data-t="f1"></li><li data-t="f2"></li><li data-t="f3"></li><li data-t="f4"></li><li data-t="f5"></li><li data-t="f6"></li></ul>
+  </section>
+
+  <section class="card c3">
+    <h2><span class="step">3</span><span data-t="c3">Stock Check</span></h2>
+    <label><span data-t="saleDiscL">Planned sale discount % for the whole stock</span><input type="number" id="sale-disc" min="0" max="100" data-eg="30"></label>
+    <p class="formula" data-t="plannedNote"></p>
+    <p id="stock-limits" class="note"></p>
+    <div id="banner" class="banner grey"></div>
+    <p id="sample-tag" hidden><span class="tag" data-t="sampleTag">Sample data</span></p>
+    <div class="scroll">
+      <table id="stock-table">
+        <thead><tr><th data-t="thItem"></th><th data-t="thCat"></th><th data-t="thQty"></th><th data-t="thPurchase"></th><th data-t="thTag"></th><th data-t="thPlanned"></th>
+          <th data-t="thFull"></th><th data-t="thSale"></th><th data-t="thProfitPc"></th><th data-t="thTotal"></th><th data-t="thStatus"></th><th></th></tr></thead>
+        <tbody id="stock-body"></tbody>
+      </table>
+    </div>
+    <button id="add" data-t="add">Add item</button> <button id="sample" data-t="sample">Load sample stock</button> <button id="clear" data-t="clear">Clear all</button>
+    <button id="fix" class="go" data-t="fix">Fix loss items</button> <button id="share" class="wa" data-t="share">Share on WhatsApp</button>
+    <p id="fix-msg"></p>
+    <div id="stock-charts"></div>
+  </section>
+
+  <section class="card c4">
+    <h2><span class="step">4</span><span data-t="c4">Price Designer – compare with online prices</span></h2>
+    <p class="formula" data-t="c4note"></p>
+    <p id="online-tag" hidden><span class="tag" data-t="sampleNote">Sample – not real market data</span></p>
+    <div class="scroll"><table><thead><tr><th data-t="thCat"></th><th data-t="thLow"></th><th data-t="thHigh"></th><th data-t="thWhere"></th></tr></thead>
+      <tbody id="online-body"></tbody></table></div>
+    <div id="online-msgs"></div> <div class="scroll" id="designer-out"></div>
+  </section>
+</main>
+
+<script>
+// ---------- MATHS (every formula lives here, written once) ----------
+// Rounds a number to 2 decimals (paisa) and turns -0 into 0
+function round2(x) { return Math.round(x * 100) / 100 || 0; }
+// Share of monthly shop expenses that each piece must carry (0 when there are no expenses)
+function fixedPerPiece(monthlyFixed, piecesPerMonth) { return monthlyFixed > 0 ? monthlyFixed / piecesPerMonth : 0; }
+// Full cost of one piece = purchase cost + per-piece extras + share of shop expenses
+function fullCost(purchase, extraPerPiece, fixedPP) { return purchase + extraPerPiece + fixedPP; }
+// Price that earns the desired profit, as % on cost or as ₹ per piece
+function targetPrice(full, mode, profit) { return mode === 'pct' ? full * (1 + profit / 100) : full + profit; }
+// Next shelf price ending in 9 that is never below the target price
+function shelfPrice(target) { return Math.ceil((target + 1) / 10) * 10 - 1; }
+// Sale price = planned sale price if filled, otherwise tag price minus the discount
+function salePrice(tag, discountPct, planned) { return planned > 0 ? planned : tag * (1 - discountPct / 100); }
+// Profit as a percentage of the full cost
+function pctOnCost(profit, full) { return profit / full * 100; }
+// LOSS below zero, LOW PROFIT below the target profit, otherwise OK (compared in paisa)
+function getStatus(profit, targetProfit) {
+  return round2(profit) < 0 ? 'LOSS' : round2(profit) < round2(targetProfit) ? 'LOW PROFIT' : 'OK';
+}
+// Biggest discount % on the tag price that still sells at the given price
+function maxDiscount(price, tag) { return (1 - price / tag) * 100; }
+// All the numbers for one item at one sale: full cost, target, sale price, profit, status, total
+function priceItem(s, purchase, tag, discountPct, planned, qty) {
+  const full = fullCost(purchase, s.extra, s.fixedPP);
+  const target = targetPrice(full, s.mode, s.profit);
+  const sale = salePrice(tag, discountPct, planned), profit = sale - full, status = getStatus(profit, target - full);
+  const hidden = status === 'LOSS' && round2(sale) >= round2(purchase);
+  return { full, target, sale, profit, pct: pctOnCost(profit, full), status, hidden, total: profit * qty };
+}
+// Adds up the whole stock: number of loss items, total loss, overall result
+function stockSummary(results) {
+  const losses = results.filter(r => r.status === 'LOSS'), add = list => list.reduce((sum, r) => sum + r.total, 0);
+  return { count: results.length, lossCount: losses.length, lossTotal: add(losses), overall: add(results) };
+}
+// Smallest discount limit among the items, and the item (bottleneck) that sets it
+function stockLimit(items, priceOf) {
+  return items.reduce((best, it) => { const d = maxDiscount(priceOf(it), it.tag); return best && best.value <= d ? best : { value: d, name: it.name }; }, null);
+}
+// Safe sale limits (no loss, keep target) over rows with a tag price and no planned sale price
+function safeLimits(s, rows) {
+  const items = rows.filter(c => !(c.planned > 0) && c.tag > 0).map(c => ({ ...c, r: priceItem(s, c.purchase, c.tag, 0, null, 1) }));
+  return items.length ? { safe: stockLimit(items, it => it.r.full), keep: stockLimit(items, it => it.r.target) } : null;
+}
+// New planned prices for loss rows: the lowest no-loss shelf price (ending in 9) at or above full cost
+function lossFixes(s, rows, disc) {
+  return rows.map(c => ({ i: c.i, r: priceItem(s, c.purchase, c.tag, disc, c.planned, c.qty) }))
+    .filter(x => x.r.status === 'LOSS').map(x => ({ i: x.i, planned: shelfPrice(x.r.full) }));
+}
+// Checks one category's online prices: null if not filled, an error if wrong, else the low and high numbers
+function readOnline(o) {
+  const low = toNum(o && o.low), high = toNum(o && o.high);
+  if (low === null || high === null) return null;
+  if (!(low > 0) || !(high >= low)) return { error: 'onlineBad' };
+  return { low, high };
+}
+// Where the sale price sits against the online range, the suggested price and which advice note (1-4) applies
+function compareOnline(r, low, high) {
+  const sale = round2(r.sale), suggested = shelfPrice(Math.max(r.target, low));
+  const position = sale < low ? 'BELOW ONLINE' : sale > high ? 'ABOVE ONLINE' : 'IN RANGE';
+  return { position, suggested, note: suggested > high ? 1 : sale < low ? 2 : round2(r.full) > low ? 3 : 4 };
+}
+// What the whole stock cost to buy (purchase price × quantity)
+function stockCost(rows) { return rows.reduce((sum, c) => sum + c.purchase * c.qty, 0); }
+// Adds up the whole stock at one discount % (rows with a planned sale price keep it)
+function stockAt(s, rows, disc) { return stockSummary(rows.map(c => priceItem(s, c.purchase, c.tag, disc, c.planned, c.qty))); }
+// ---------- LANGUAGES: every word on screen, in English, Hindi and Bengali ----------
+const LANGS = ['en', 'hi', 'bn'];
+let lang = 'en';
+const TEXT = {
+  tagline: ['Pricing helper for clothing shops', 'कपड़ों की दुकान के लिए सही दाम का साथी', 'জামাকাপড়ের দোকানের জন্য সঠিক দামের সহায়ক'],
+  tileCost: ['Stock cost', 'स्टॉक की लागत', 'স্টকের খরচ'],
+  tileProfit: ['Expected profit', 'अनुमानित मुनाफ़ा', 'আনুমানিক লাভ'],
+  tileLoss: ['Items below cost', 'लागत से नीचे बिकने वाले आइटम', 'খরচের নিচে বিক্রি হওয়া আইটেম'],
+  c1: ['My Costs', 'मेरे खर्चे', 'আমার খরচ'],
+  fixedL: ['Monthly fixed expenses ₹ (rent, salary, electricity)', 'हर महीने के तय खर्चे ₹ (किराया, तनख़्वाह, बिजली)', 'প্রতি মাসের নির্দিষ্ট খরচ ₹ (ভাড়া, বেতন, বিদ্যুৎ)'],
+  piecesL: ['Pieces sold per month (estimate)', 'हर महीने कितने पीस बिकते हैं (अंदाज़ा)', 'প্রতি মাসে কত পিস বিক্রি হয় (আনুমানিক)'],
+  extraL: ['Extra cost per piece ₹ (transport, tag, bag)', 'हर पीस पर अतिरिक्त खर्च ₹ (भाड़ा, टैग, थैली)', 'প্রতি পিসে অতিরিক্ত খরচ ₹ (পরিবহন, ট্যাগ, ব্যাগ)'],
+  profitL: ['Desired profit', 'चाहा गया मुनाफ़ा', 'কাঙ্ক্ষিত লাভ'],
+  modePct: ['% on cost', 'लागत पर %', 'খরচের উপর %'],
+  modeRs: ['₹ per piece', '₹ प्रति पीस', 'প্রতি পিসে ₹'],
+  eg: ['e.g.', 'जैसे', 'যেমন'],
+  c2: ['Price One Item', 'एक आइटम का दाम', 'একটি আইটেমের দাম'],
+  nameL: ['Item name', 'आइटम का नाम', 'আইটেমের নাম'],
+  namePh: ['e.g. Kurti', 'जैसे कुर्ती', 'যেমন কুর্তি'],
+  purchaseL: ['Purchase cost per piece ₹', 'प्रति पीस ख़रीद दाम ₹', 'প্রতি পিস কেনা দাম ₹'],
+  tagL: ['Tag price ₹ (optional)', 'टैग प्राइस ₹ (ज़रूरी नहीं)', 'ট্যাগ দাম ₹ (ঐচ্ছিক)'],
+  discH: ['What a discount does to your profit', 'डिस्काउंट से आपके मुनाफ़े पर क्या असर होता है', 'ডিসকাউন্ট দিলে আপনার লাভে কী প্রভাব পড়ে'],
+  tryL: ['Try any discount:', 'कोई भी डिस्काउंट आज़माएँ:', 'যেকোনো ডিসকাউন্ট চেষ্টা করুন:'],
+  f1: ['Shop expenses per piece = monthly expenses ÷ pieces sold per month', 'प्रति पीस दुकान खर्च = महीने का खर्च ÷ महीने में बिके पीस', 'প্রতি পিস দোকান খরচ = মাসিক খরচ ÷ মাসে বিক্রি হওয়া পিস'],
+  f2: ['Full cost = purchase cost + extra cost per piece + shop expenses per piece', 'पूरी लागत = ख़रीद दाम + प्रति पीस अतिरिक्त खर्च + प्रति पीस दुकान खर्च', 'মোট খরচ = কেনা দাম + প্রতি পিস অতিরিক্ত খরচ + প্রতি পিস দোকান খরচ'],
+  f3: ['Minimum selling price = full cost (below this you lose money)', 'न्यूनतम बिक्री दाम = पूरी लागत (इससे कम पर नुक़सान)', 'সর্বনিম্ন বিক্রয় দাম = মোট খরচ (এর কমে বেচলে লোকসান)'],
+  f4: ['Target price = full cost + your desired profit; shelf price = next price ending in 9', 'लक्ष्य दाम = पूरी लागत + चाहा गया मुनाफ़ा; शेल्फ़ दाम = 9 पर ख़त्म होने वाला अगला दाम', 'লক্ষ্য দাম = মোট খরচ + কাঙ্ক্ষিত লাভ; শেলফ দাম = 9 দিয়ে শেষ হওয়া পরের দাম'],
+  f5: ['Sale price = tag price − discount; profit = sale price − full cost', 'सेल दाम = टैग प्राइस − डिस्काउंट; मुनाफ़ा = सेल दाम − पूरी लागत', 'সেল দাম = ট্যাগ দাম − ডিসকাউন্ট; লাভ = সেল দাম − মোট খরচ'],
+  f6: ['Max safe discount = (1 − full cost ÷ tag price) × 100', 'अधिकतम सुरक्षित डिस्काउंट = (1 − पूरी लागत ÷ टैग प्राइस) × 100', 'সর্বোচ্চ নিরাপদ ডিসকাউন্ট = (1 − মোট খরচ ÷ ট্যাগ দাম) × 100'],
+  c3: ['Stock Check', 'स्टॉक जाँच', 'স্টক যাচাই'],
+  saleDiscL: ['Planned sale discount % for the whole stock', 'पूरे स्टॉक पर सेल डिस्काउंट %', 'পুরো স্টকে সেল ডিসকাউন্ট %'],
+  plannedNote: ['If you fill a row\'s planned sale price, it is used instead of the discount for that row.', 'अगर किसी लाइन में तय सेल दाम भरा है, तो उस लाइन पर डिस्काउंट की जगह वही दाम लगेगा।', 'কোনো সারিতে পরিকল্পিত সেল দাম দিলে, সেই সারিতে ডিসকাউন্টের বদলে সেই দামই ধরা হবে।'],
+  sampleTag: ['Sample data', 'नमूना डेटा', 'নমুনা ডেটা'],
+  thItem: ['Item', 'आइटम', 'আইটেম'], thCat: ['Category', 'श्रेणी', 'ধরন'], thQty: ['Qty', 'मात्रा', 'সংখ্যা'],
+  thPurchase: ['Purchase ₹', 'ख़रीद ₹', 'কেনা ₹'], thTag: ['Tag ₹', 'टैग ₹', 'ট্যাগ ₹'], thPlanned: ['Planned sale ₹', 'तय सेल दाम ₹', 'পরিকল্পিত সেল ₹'],
+  thFull: ['Full cost', 'पूरी लागत', 'মোট খরচ'], thSale: ['Sale price', 'सेल दाम', 'সেল দাম'], thProfitPc: ['Profit / piece', 'मुनाफ़ा / पीस', 'লাভ / পিস'],
+  thTotal: ['Total', 'कुल', 'সর্বমোট'], thStatus: ['Status', 'स्थिति', 'অবস্থা'], thDiscount: ['Discount', 'डिस्काउंट', 'ডিসকাউন্ট'],
+  thPctCost: ['Profit % on cost', 'लागत पर मुनाफ़ा %', 'খরচের উপর লাভ %'],
+  add: ['Add item', 'आइटम जोड़ें', 'আইটেম যোগ করুন'], sample: ['Load sample stock', 'नमूना स्टॉक लोड करें', 'নমুনা স্টক লোড করুন'],
+  clear: ['Clear all', 'सब हटाएँ', 'সব মুছুন'], fix: ['Fix loss items', 'नुक़सान वाले आइटम ठीक करें', 'লোকসানের আইটেম ঠিক করুন'],
+  share: ['Share on WhatsApp', 'WhatsApp पर भेजें', 'WhatsApp-এ পাঠান'], del: ['Delete', 'हटाएँ', 'মুছুন'],
+  c4: ['Price Designer – compare with online prices', 'प्राइस डिज़ाइनर – ऑनलाइन दाम से तुलना', 'প্রাইস ডিজাইনার – অনলাইন দামের সাথে তুলনা'],
+  c4note: ['Check Myntra, Meesho or Amazon on your phone for items like yours and type the lowest and highest prices you saw. SahiDaam never fetches or guesses prices. Suggested price = price ending in 9 at or above the higher of your target price and the online lowest.',
+    'अपने फ़ोन पर Myntra, Meesho या Amazon पर अपने जैसे आइटम देखें और जो सबसे कम और सबसे ज़्यादा दाम दिखे, वो लिखें। SahiDaam ख़ुद कभी दाम नहीं लाता और न अंदाज़ा लगाता है। सुझाया दाम = आपके लक्ष्य दाम और ऑनलाइन सबसे कम दाम में से जो ज़्यादा हो, उसके बराबर या ऊपर 9 पर ख़त्म होने वाला दाम।',
+    'ফোনে Myntra, Meesho বা Amazon-এ আপনার মতো আইটেম দেখে সবচেয়ে কম ও সবচেয়ে বেশি যে দাম দেখলেন তা লিখুন। SahiDaam নিজে কখনো দাম আনে না বা আন্দাজ করে না। প্রস্তাবিত দাম = আপনার লক্ষ্য দাম ও অনলাইনের সর্বনিম্ন দামের মধ্যে যেটি বেশি, তার সমান বা উপরে 9 দিয়ে শেষ হওয়া দাম।'],
+  sampleNote: ['Sample – not real market data', 'नमूना – असली बाज़ार दाम नहीं', 'নমুনা – আসল বাজারদর নয়'],
+  thLow: ['Online lowest ₹', 'ऑनलाइन सबसे कम ₹', 'অনলাইনে সর্বনিম্ন ₹'], thHigh: ['Online highest ₹', 'ऑनलाइन सबसे ज़्यादा ₹', 'অনলাইনে সর্বোচ্চ ₹'],
+  thWhere: ['Where and when checked', 'कहाँ और कब देखा', 'কোথায় ও কবে দেখেছেন'],
+  wherePh: ['e.g. Meesho, Myntra – 11 Dec', 'जैसे Meesho, Myntra – 11 दिसंबर', 'যেমন Meesho, Myntra – 11 ডিসেম্বর'],
+  coverLine: ['Every piece must cover <b>{x}</b> of shop expenses.', 'हर पीस को दुकान खर्च के <b>{x}</b> निकालने होंगे।', 'প্রতিটি পিসকে দোকান খরচের <b>{x}</b> তুলতে হবে।'],
+  errNeg: ['Please use numbers of 0 or more (no negatives).', 'कृपया 0 या उससे बड़े अंक लिखें (माइनस नहीं)।', 'অনুগ্রহ করে 0 বা তার বেশি সংখ্যা লিখুন (মাইনাস নয়)।'],
+  errPieces: ['Enter pieces sold per month (at least 1) so expenses can be shared per piece.', 'महीने में बिकने वाले पीस लिखें (कम से कम 1), ताकि खर्च हर पीस पर बँट सके।', 'মাসে বিক্রি হওয়া পিস লিখুন (অন্তত 1), যাতে খরচ প্রতি পিসে ভাগ করা যায়।'],
+  fixCosts: ['Please fix “My Costs” above first.', 'पहले ऊपर “मेरे खर्चे” ठीक करें।', 'আগে উপরে “আমার খরচ” ঠিক করুন।'],
+  enterPurchase: ['Enter the purchase cost to see prices.', 'दाम देखने के लिए ख़रीद दाम लिखें।', 'দাম দেখতে কেনা দাম লিখুন।'],
+  purchasePos: ['Purchase cost must be more than ₹0.', 'ख़रीद दाम ₹0 से ज़्यादा होना चाहिए।', 'কেনা দাম ₹0-এর বেশি হতে হবে।'],
+  tagPos: ['Tag price must be more than ₹0.', 'टैग प्राइस ₹0 से ज़्यादा होना चाहिए।', 'ট্যাগ দাম ₹0-এর বেশি হতে হবে।'],
+  fullCostL: ['Full cost per piece:', 'प्रति पीस पूरी लागत:', 'প্রতি পিস মোট খরচ:'],
+  minL: ['Minimum selling price:', 'न्यूनतम बिक्री दाम:', 'সর্বনিম্ন বিক্রয় দাম:'],
+  neverBelow: ['Never sell below this.', 'इससे कम पर कभी न बेचें।', 'এর কমে কখনো বেচবেন না।'],
+  targetL: ['Target price:', 'लक्ष्य दाम:', 'লক্ষ্য দাম:'], shelfL: ['Suggested shelf price:', 'सुझाया शेल्फ़ दाम:', 'প্রস্তাবিত শেলফ দাম:'],
+  enterTag: ['Enter a tag price to see what discounts do to your profit.', 'डिस्काउंट का मुनाफ़े पर असर देखने के लिए टैग प्राइस लिखें।', 'ডিসকাউন্টে লাভের কী হয় দেখতে ট্যাগ দাম লিখুন।'],
+  maxSafe: ['Max safe discount (no loss):', 'अधिकतम सुरक्षित डिस्काउंट (बिना नुक़सान):', 'সর্বোচ্চ নিরাপদ ডিসকাউন্ট (লোকসান ছাড়া):'],
+  maxKeep: ['Max discount that keeps your target profit:', 'लक्ष्य मुनाफ़ा बचाते हुए अधिकतम डिस्काउंट:', 'লক্ষ্য লাভ রেখে সর্বোচ্চ ডিসকাউন্ট:'],
+  tagBelowCost: ['Tag price is already below cost', 'टैग प्राइस पहले से लागत से कम है', 'ট্যাগ দাম আগেই খরচের কম'],
+  tagBelowTarget: ['Tag price is below target price', 'टैग प्राइस लक्ष्य दाम से कम है', 'ট্যাগ দাম লক্ষ্য দামের কম'],
+  chartPiece: ['Profit per piece at each discount (shaded = slider)', 'हर डिस्काउंट पर प्रति पीस मुनाफ़ा (रंगीन पट्टी = स्लाइडर)', 'প্রতিটি ডিসকাউন্টে প্রতি পিস লাভ (রঙিন অংশ = স্লাইডার)'],
+  'st_OK': ['OK', 'ठीक', 'ঠিক আছে'], 'st_LOW PROFIT': ['LOW PROFIT', 'कम मुनाफ़ा', 'কম লাভ'], 'st_LOSS': ['LOSS', 'नुक़सान', 'লোকসান'],
+  hiddenLoss: ['Hidden loss: covers purchase cost but not shop expenses', 'छिपा नुक़सान: ख़रीद दाम निकलता है पर दुकान खर्च नहीं', 'লুকানো লোকসান: কেনা দাম ওঠে কিন্তু দোকান খরচ ওঠে না'],
+  rowFill: ['Fill qty, purchase and tag price', 'मात्रा, ख़रीद दाम और टैग प्राइस भरें', 'সংখ্যা, কেনা দাম ও ট্যাগ দাম লিখুন'],
+  rowQty: ['Qty must be a whole number, 1 or more', 'मात्रा 1 या उससे ज़्यादा का पूरा अंक हो', 'সংখ্যা 1 বা তার বেশি পূর্ণসংখ্যা হতে হবে'],
+  rowPurchase: ['Purchase must be more than ₹0', 'ख़रीद दाम ₹0 से ज़्यादा हो', 'কেনা দাম ₹0-এর বেশি হতে হবে'],
+  rowTag: ['Tag price must be more than ₹0', 'टैग प्राइस ₹0 से ज़्यादा हो', 'ট্যাগ দাম ₹0-এর বেশি হতে হবে'],
+  rowPlanned: ['Planned sale price must be more than ₹0', 'तय सेल दाम ₹0 से ज़्यादा हो', 'পরিকল্পিত সেল দাম ₹0-এর বেশি হতে হবে'],
+  rowName: ['Row {n}', 'लाइन {n}', 'সারি {n}'],
+  fixOrDisc: ['Please fix “My Costs” or the sale discount above first.', 'पहले ऊपर “मेरे खर्चे” या सेल डिस्काउंट ठीक करें।', 'আগে উপরে “আমার খরচ” বা সেল ডিসকাউন্ট ঠিক করুন।'],
+  discRange: ['Sale discount must be between 0 and 100.', 'सेल डिस्काउंट 0 से 100 के बीच होना चाहिए।', 'সেল ডিসকাউন্ট 0 থেকে 100-এর মধ্যে হতে হবে।'],
+  skipped: [' ({n} incomplete row(s) not counted)', ' ({n} अधूरी लाइनें गिनी नहीं गईं)', ' ({n}টি অসম্পূর্ণ সারি গোনা হয়নি)'],
+  bannerEmpty: ['Add items or load the sample stock to check your sale.', 'सेल जाँचने के लिए आइटम जोड़ें या नमूना स्टॉक लोड करें।', 'সেল যাচাই করতে আইটেম যোগ করুন বা নমুনা স্টক লোড করুন।'],
+  bannerRed: ['⚠ {n} of {m} items will sell below cost. Loss on these items: {loss}. Overall stock result: {all}.',
+    '⚠ {m} में से {n} आइटम लागत से नीचे बिकेंगे। इन आइटम पर नुक़सान: {loss}। पूरे स्टॉक का नतीजा: {all}।',
+    '⚠ {m}টির মধ্যে {n}টি আইটেম খরচের নিচে বিক্রি হবে। এই আইটেমগুলিতে লোকসান: {loss}। পুরো স্টকের ফল: {all}।'],
+  bannerGreen: ['All items stay above cost at this sale. Overall stock profit: {all}.', 'इस सेल पर सभी आइटम लागत से ऊपर हैं। पूरे स्टॉक का मुनाफ़ा: {all}।', 'এই সেলে সব আইটেম খরচের উপরে থাকছে। পুরো স্টকের লাভ: {all}।'],
+  ofCount: ['{n} of {m}', '{m} में से {n}', '{m}টির মধ্যে {n}টি'],
+  chartItems: ['Total profit by item at {d}% sale', '{d}% सेल पर हर आइटम का कुल मुनाफ़ा', '{d}% সেলে আইটেম অনুযায়ী মোট লাভ'],
+  chartStock: ['Whole-stock profit at each sale % (shaded = your sale)', 'हर सेल % पर पूरे स्टॉक का मुनाफ़ा (रंगीन पट्टी = आपकी सेल)', 'প্রতিটি সেল %-এ পুরো স্টকের লাভ (রঙিন অংশ = আপনার সেল)'],
+  legNoLoss: ['No item below cost', 'कोई आइटम लागत से नीचे नहीं', 'কোনো আইটেম খরচের নিচে নয়'],
+  legSomeLoss: ['Some items below cost', 'कुछ आइटम लागत से नीचे', 'কিছু আইটেম খরচের নিচে'],
+  limitsEmpty: ['Add items with a tag price (and no planned sale price) to see your safe sale limits.', 'सुरक्षित सेल सीमा देखने के लिए टैग प्राइस वाले आइटम जोड़ें (जिनमें तय सेल दाम न हो)।', 'নিরাপদ সেল সীমা দেখতে ট্যাগ দামসহ আইটেম যোগ করুন (যেগুলিতে পরিকল্পিত সেল দাম নেই)।'],
+  limitSafe: ['Biggest sale with no loss on any item', 'किसी भी आइटम पर नुक़सान के बिना सबसे बड़ी सेल', 'কোনো আইটেমে লোকসান ছাড়া সবচেয়ে বড় সেল'],
+  limitKeep: ['Biggest sale that keeps target profit on every item', 'हर आइटम पर लक्ष्य मुनाफ़ा बचाते हुए सबसे बड़ी सेल', 'প্রতিটি আইটেমে লক্ষ্য লাভ রেখে সবচেয়ে বড় সেল'],
+  bottleneck: ['(bottleneck: {name})', '(सीमा तय करने वाला आइटम: {name})', '(সীমা ঠিক করছে: {name})'],
+  apply: ['Apply {d}%', '{d}% लागू करें', '{d}% প্রয়োগ করুন'],
+  noneCost: ['None – {name} is already below cost at its tag price.', 'कोई नहीं – {name} टैग प्राइस पर ही लागत से नीचे है।', 'নেই – {name} ট্যাগ দামেই খরচের নিচে।'],
+  noneTarget: ['None – {name} is already below target at its tag price.', 'कोई नहीं – {name} टैग प्राइस पर ही लक्ष्य दाम से नीचे है।', 'নেই – {name} ট্যাগ দামেই লক্ষ্য দামের নিচে।'],
+  waTitle: ['SahiDaam stock check – {d}% sale', 'SahiDaam स्टॉक जाँच – {d}% सेल', 'SahiDaam স্টক যাচাই – {d}% সেল'],
+  waBelow: ['Items below cost: {of}', 'लागत से नीचे आइटम: {of}', 'খরচের নিচে আইটেম: {of}'],
+  waLoss: ['Loss on these items: {x}', 'इन आइटम पर नुक़सान: {x}', 'এই আইটেমগুলিতে লোকসান: {x}'],
+  waAll: ['Overall stock result: {x}', 'पूरे स्टॉक का नतीजा: {x}', 'পুরো স্টকের ফল: {x}'],
+  note1: ['Target profit isn’t possible inside the online range – look for a cheaper supplier.', 'ऑनलाइन दाम के दायरे में लक्ष्य मुनाफ़ा संभव नहीं – सस्ता सप्लायर ढूँढें।', 'অনলাইন দামের সীমার মধ্যে লক্ষ্য লাভ সম্ভব নয় – সস্তা সাপ্লায়ার খুঁজুন।'],
+  note2: ['Cheaper than every online seller – you can likely charge more.', 'हर ऑनलाइन विक्रेता से सस्ता – आप शायद ज़्यादा दाम ले सकते हैं।', 'সব অনলাইন বিক্রেতার চেয়ে সস্তা – সম্ভবত আরও বেশি দাম নিতে পারেন।'],
+  note3: ['Can’t match the cheapest online price ({low}) without a loss.', 'सबसे सस्ते ऑनलाइन दाम ({low}) की बराबरी बिना नुक़सान के नहीं हो सकती।', 'সবচেয়ে সস্তা অনলাইন দামের ({low}) সমান করা লোকসান ছাড়া সম্ভব নয়।'],
+  note4: ['Priced in line with online.', 'दाम ऑनलाइन के हिसाब से ठीक है।', 'দাম অনলাইনের সাথে মানানসই।'],
+  'pos_BELOW': ['BELOW ONLINE', 'ऑनलाइन से सस्ता', 'অনলাইনের চেয়ে সস্তা'], 'pos_IN': ['IN RANGE', 'दायरे में', 'সীমার মধ্যে'],
+  'pos_ABOVE': ['ABOVE ONLINE', 'ऑनलाइन से महँगा', 'অনলাইনের চেয়ে দামি'],
+  onlineBad: ['lowest must be more than ₹0 and not more than highest', 'सबसे कम दाम ₹0 से ज़्यादा और सबसे ज़्यादा दाम से कम या बराबर होना चाहिए', 'সর্বনিম্ন দাম ₹0-এর বেশি এবং সর্বোচ্চ দামের সমান বা কম হতে হবে'],
+  onlineErr: ['{cat}: {err} – skipped.', '{cat}: {err} – छोड़ दिया गया।', '{cat}: {err} – বাদ দেওয়া হলো।'],
+  designerEmpty: ['Add stock items in Card 3 to compare them with online prices.', 'ऑनलाइन दाम से तुलना के लिए कार्ड 3 में स्टॉक आइटम जोड़ें।', 'অনলাইন দামের সাথে তুলনা করতে কার্ড 3-এ স্টক আইটেম যোগ করুন।'],
+  thYourSale: ['Your sale price', 'आपका सेल दाम', 'আপনার সেল দাম'], thRange: ['Online range', 'ऑनलाइन दायरा', 'অনলাইন দামের সীমা'],
+  thPos: ['Position', 'तुलना', 'তুলনা'], thSuggested: ['Suggested price', 'सुझाया दाम', 'প্রস্তাবিত দাম'], thNote: ['Note', 'सलाह', 'পরামর্শ'],
+  addOnline: ['Add online prices for {cat} in Card 4.', 'कार्ड 4 में {cat} के ऑनलाइन दाम लिखें।', 'কার্ড 4-এ {cat}-এর অনলাইন দাম লিখুন।'],
+  fixOnline: ['Fix the online prices for {cat} in Card 4.', 'कार्ड 4 में {cat} के ऑनलाइन दाम ठीक करें।', 'কার্ড 4-এ {cat}-এর অনলাইন দাম ঠিক করুন।'],
+  fixedOne: ['Fixed 1 item. Clear a planned sale price cell to undo.', '1 आइटम ठीक किया। वापस करने के लिए तय सेल दाम वाला खाना खाली करें।', '1টি আইটেম ঠিক করা হলো। আগের মতো করতে পরিকল্পিত সেল দামের ঘর খালি করুন।'],
+  fixedMany: ['Fixed {n} items. Clear a planned sale price cell to undo.', '{n} आइटम ठीक किए। वापस करने के लिए तय सेल दाम वाला खाना खाली करें।', '{n}টি আইটেম ঠিক করা হলো। আগের মতো করতে পরিকল্পিত সেল দামের ঘর খালি করুন।'],
+  nothingShare: ['Nothing to share yet – check My Costs, the sale discount and your stock.', 'अभी भेजने को कुछ नहीं – मेरे खर्चे, सेल डिस्काउंट और स्टॉक जाँचें।', 'এখনো পাঠানোর কিছু নেই – আমার খরচ, সেল ডিসকাউন্ট ও স্টক দেখে নিন।'],
+  'cat_Kurti': ['Kurti', 'कुर्ती', 'কুর্তি'], 'cat_Saree': ['Saree', 'साड़ी', 'শাড়ি'], 'cat_Jeans': ['Jeans', 'जींस', 'জিন্স'], 'cat_Shirt': ['Shirt', 'शर्ट', 'শার্ট'],
+  'cat_T-shirt': ['T-shirt', 'टी-शर्ट', 'টি-শার্ট'], 'cat_Kids wear': ['Kids wear', 'बच्चों के कपड़े', 'বাচ্চাদের পোশাক'], 'cat_Other': ['Other', 'अन्य', 'অন্যান্য']
+};
+// Looks up a text in the chosen language and fills in its {placeholders}
+function T(key, vars) {
+  const row = TEXT[key]; if (!row) return key;
+  let out = row[LANGS.indexOf(lang)] || row[0];
+  for (const k in vars || {}) out = out.split('{' + k + '}').join(vars[k]);
+  return out;
+}
+// Puts the chosen language on every fixed label, button and placeholder on the page
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el => el.innerHTML = T(el.dataset.t));
+  document.querySelectorAll('[data-eg]').forEach(el => el.placeholder = T('eg') + ' ' + el.dataset.eg);
+  document.querySelectorAll('[data-tp]').forEach(el => el.placeholder = T(el.dataset.tp));
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+}
+// ---------- DISPLAY HELPERS ----------
+const INR = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+const $ = id => document.getElementById(id);
+// Formats a number as rupees, e.g. ₹1,23,456.50
+function rs(x) { return INR.format(round2(x)); }
+// Formats profit with a + sign when positive
+function signedRs(x) { return (round2(x) > 0 ? '+' : '') + rs(x); }
+// Formats a percentage with 2 decimals
+function pct(x) { return round2(x).toFixed(2) + ' %'; }
+// Turns text from a box into a number: null if empty, NaN if not a number
+function toNum(text) { return text === '' || text == null ? null : Number(text); }
+// Reads a number from an input box by its id
+function val(id) { return toNum($(id).value); }
+// True when the sale discount is empty or between 0 and 100
+function discOk(d) { return d === null || (d >= 0 && d <= 100); }
+// Makes text safe to put inside HTML
+function esc(text) { return String(text == null ? '' : text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+// A friendly yellow message box
+function msg(text) { return '<p class="msg">' + text + '</p>'; }
+// Status badge with its word, plus the hidden-loss note when needed
+function statusHtml(r) {
+  const cls = statusCls(r.status), note = r.hidden ? '<span class="hidden-note">' + T('hiddenLoss') + '</span>' : '';
+  return '<span class="st ' + cls + '">' + T('st_' + r.status) + '</span>' + note;
+}
+// Short colour-class name for a status: LOSS, LOW or OK
+function statusCls(status) { return status === 'LOW PROFIT' ? 'LOW' : status; }
+// Short rupee label for chart bars, e.g. ₹761, ₹4.0k, ₹1.2L
+function shortRs(x) {
+  const a = Math.round(Math.abs(round2(x)));
+  return (a && x < 0 ? '-' : '') + '₹' + (a >= 1e5 ? (a / 1e5).toFixed(1) + 'L' : a >= 1e3 ? (a / 1e3).toFixed(1) + 'k' : a);
+}
+// Discount steps for a chart: 0, 10 … 70, plus the current discount if it is not one of them
+function chartSteps(current) { const steps = [0, 10, 20, 30, 40, 50, 60, 70]; if (!steps.includes(current)) steps.push(current); return steps.sort((a, b) => a - b); }
+// Colour key under the charts: OK, low profit, loss
+function legend3() { return '<p class="legend">' + ['OK', 'LOW PROFIT', 'LOSS'].map(st => '<i class="bar ' + statusCls(st) + '"></i>' + T('st_' + st)).join(' ') + '</p>'; }
+// Bar chart in plain HTML: profit bars go up and loss bars go down from the zero line; bars = [{label, value, cls, mark}]
+function barChart(title, bars, legend) {
+  const vals = bars.map(b => round2(b.value)), top = Math.max(0, ...vals), span = top - Math.min(0, ...vals) || 1, zero = top / span * 100;
+  const cols = bars.map((b, k) => '<div class="col' + (b.mark ? ' mark' : '') + '" title="' + esc(b.label) + ': ' + rs(vals[k]) + '"><div class="bar ' + b.cls +
+    (vals[k] >= 0 ? ' up" style="bottom:' + round2(100 - zero) : ' down" style="top:' + round2(zero)) + '%;height:' + round2(Math.abs(vals[k]) / span * 100) +
+    '%"><span>' + shortRs(vals[k]) + '</span></div></div>').join('');
+  return '<div class="chart"><p class="chart-title">' + title + '</p><div class="scroll"><div style="min-width:' + bars.length * 34 + 'px"><div class="plot"><div class="zero" style="top:' +
+    round2(zero) + '%"></div>' + cols + '</div><div class="labels">' + bars.map(b => '<span' + (b.mark ? ' class="mark"' : '') + '>' + esc(b.label) + '</span>').join('') +
+    '</div></div></div>' + (legend || '') + '</div>';
+}
+// One discount table with a row per discount %
+function discountTable(rows) {
+  return '<table><tr>' + ['thDiscount', 'thSale', 'thProfitPc', 'thPctCost', 'thStatus'].map(k => '<th>' + T(k) + '</th>').join('') + '</tr>' +
+    rows.map(([d, r]) => '<tr class="r-' + statusCls(r.status) + '"><td>' + d + '%</td><td>' + rs(r.sale) + '</td><td>' + signedRs(r.profit) + '</td><td>' +
+      pct(r.pct) + '</td><td>' + statusHtml(r) + '</td></tr>').join('') + '</table>';
+}
+// ---------- CARD 1: MY COSTS ----------
+// Reads and checks the shop-wide settings; returns them or an error message
+function readSettings() {
+  const fixed = val('fixed'), pieces = val('pieces'), extra = val('extra'), profit = val('profit'), mode = $('mode-rs').checked ? 'rs' : 'pct';
+  if ([fixed, pieces, extra, profit].some(v => v !== null && !(v >= 0))) return { error: 'errNeg' };
+  if (fixed > 0 && !(pieces >= 1)) return { error: 'errPieces' };
+  return { fixedPP: fixedPerPiece(fixed || 0, pieces), extra: extra || 0, mode, profit: profit || 0 };
+}
+// Shows the "every piece must cover" line
+function renderCosts(s) {
+  $('costs-out').innerHTML = s.error ? msg(T(s.error)) : T('coverLine', { x: rs(s.fixedPP) });
+}
+// ---------- CARD 2: PRICE ONE ITEM ----------
+// Shows prices, discount table, safety limits and slider row for one item
+function renderItem(s) {
+  const out = $('item-out'), purchase = val('purchase'), tag = val('tag');
+  $('disc-box').hidden = true;
+  if (s.error) return out.innerHTML = msg(T('fixCosts'));
+  if (purchase === null) return out.innerHTML = msg(T('enterPurchase'));
+  if (!(purchase > 0)) return out.innerHTML = msg(T('purchasePos'));
+  if (tag !== null && !(tag > 0)) return out.innerHTML = msg(T('tagPos'));
+  const name = $('item-name').value.trim(), base = priceItem(s, purchase, tag || 0, 0, null, 1);
+  out.innerHTML = (name ? '<h3>' + esc(name) + '</h3>' : '') +
+    '<p>' + T('fullCostL') + ' <b>' + rs(base.full) + '</b></p>' +
+    '<p class="big">' + T('minL') + ' <b>' + rs(base.full) + '</b><small>' + T('neverBelow') + '</small></p>' +
+    '<p>' + T('targetL') + ' <b>' + rs(base.target) + '</b> · ' + T('shelfL') + ' <b>' + rs(shelfPrice(base.target)) + '</b></p>' +
+    (tag ? '' : msg(T('enterTag')));
+  if (!tag) return;
+  $('disc-box').hidden = false;
+  $('disc-table').innerHTML = discountTable([0, 10, 20, 30, 40, 50].map(d => [d, priceItem(s, purchase, tag, d, null, 1)]));
+  const safe = maxDiscount(base.full, tag), keep = maxDiscount(base.target, tag);
+  $('limits').innerHTML = '<p>' + T('maxSafe') + ' <b>' + (safe > 0 ? pct(safe) : T('tagBelowCost')) + '</b><br>' +
+    T('maxKeep') + ' <b>' + (keep > 0 ? pct(keep) : T('tagBelowTarget')) + '</b></p>';
+  const d = Number($('slider').value); $('slider-val').textContent = d;
+  $('slider-out').innerHTML = discountTable([[d, priceItem(s, purchase, tag, d, null, 1)]]);
+  $('item-chart').innerHTML = barChart(T('chartPiece'), chartSteps(d).map(x => {
+    const r = priceItem(s, purchase, tag, x, null, 1); return { label: x + '%', value: r.profit, cls: statusCls(r.status), mark: x === d }; }), legend3());
+}
+// ---------- CARD 3: STOCK CHECK ----------
+const CATS = ['Kurti', 'Saree', 'Jeans', 'Shirt', 'T-shirt', 'Kids wear', 'Other'];
+const SAMPLE = [['Kurti', '20', '400', '799'], ['Jeans', '15', '700', '1099'], ['T-shirt', '50', '150', '499']]
+  .map(([name, qty, purchase, tag]) => ({ name, cat: name, qty, purchase, tag, planned: '' }));
+const SAMPLE_ONLINE = { Kurti: ['499', '1299'], Jeans: ['899', '1999'], 'T-shirt': ['199', '599'] };
+let stock = [], isSample = false, online = {};
+// Checks one stock row; returns clean numbers or an error message
+function checkRow(it) {
+  const qty = toNum(it.qty), purchase = toNum(it.purchase), tag = toNum(it.tag), planned = toNum(it.planned);
+  if (qty === null || purchase === null || (tag === null && planned === null)) return { error: 'rowFill' };
+  if (!Number.isInteger(qty) || qty < 1) return { error: 'rowQty' };
+  if (!(purchase > 0)) return { error: 'rowPurchase' };
+  if (tag !== null && !(tag > 0)) return { error: 'rowTag' };
+  if (planned !== null && !(planned > 0)) return { error: 'rowPlanned' };
+  return { qty, purchase, tag: tag || 0, planned };
+}
+// Every stock row that passes the checks, with its row number, name and category
+function cleanRows() {
+  return stock.map((it, i) => ({ ...checkRow(it), i, name: String(it.name || '').trim() || T('rowName', { n: i + 1 }), cat: it.cat || 'Other' }))
+    .filter(c => !c.error);
+}
+// Rebuilds the stock table rows (only when rows are added, deleted or loaded)
+function drawStock() {
+  const cell = (it, i, f) => '<td><input data-i="' + i + '" data-f="' + f + '" type="' + (f === 'name' ? 'text' : 'number') +
+    '" min="0" value="' + esc(it[f]) + '"></td>';
+  $('stock-body').innerHTML = stock.map((it, i) => '<tr>' + cell(it, i, 'name') + '<td><select data-i="' + i + '" data-f="cat">' +
+    CATS.map(c => '<option value="' + c + '"' + ((it.cat || 'Other') === c ? ' selected' : '') + '>' + T('cat_' + c) + '</option>').join('') + '</select></td>' +
+    ['qty', 'purchase', 'tag', 'planned'].map(f => cell(it, i, f)).join('') +
+    '<td class="out"></td><td class="out"></td><td class="out"></td><td class="out"></td><td class="out"></td>' +
+    '<td><button class="del" data-del="' + i + '">' + T('del') + '</button></td></tr>').join('');
+  $('sample-tag').hidden = !isSample;
+}
+// Fills each row's results, the safe sale limits, the warning banner and Card 4
+function renderStock(s) {
+  const banner = $('banner'), disc = val('sale-disc'), rows = [...$('stock-body').rows];
+  const setRow = (tr, cells, cls) => { tr.className = cls ? 'r-' + cls : ''; tr.querySelectorAll('.out').forEach((td, k) => td.innerHTML = cells[k] || ''); };
+  if (s.error || !discOk(disc)) {
+    rows.forEach(tr => setRow(tr, [])); banner.className = 'banner grey'; $('stock-limits').textContent = '';
+    renderTiles([], null); $('stock-charts').innerHTML = '';
+    renderDesigner(s, [], 0, T('fixOrDisc'));
+    return banner.textContent = s.error ? T('fixCosts') : T('discRange');
+  }
+  const results = [];
+  stock.forEach((it, i) => {
+    const c = checkRow(it);
+    if (c.error) return setRow(rows[i], ['<span class="hidden-note">' + T(c.error) + '</span>']);
+    const r = priceItem(s, c.purchase, c.tag, disc || 0, c.planned, c.qty); results.push(r);
+    setRow(rows[i], [rs(r.full), rs(r.sale), signedRs(r.profit), signedRs(r.total), statusHtml(r)], statusCls(r.status));
+  });
+  const sum = stockSummary(results), skipped = stock.length - results.length, clean = cleanRows();
+  const extra = skipped ? T('skipped', { n: skipped }) : '';
+  if (!sum.count) { banner.className = 'banner grey'; banner.textContent = T('bannerEmpty') + extra; }
+  else if (sum.lossCount) {
+    banner.className = 'banner red';
+    banner.textContent = T('bannerRed', { n: sum.lossCount, m: sum.count, loss: rs(-sum.lossTotal), all: rs(sum.overall) }) + extra;
+  } else {
+    banner.className = 'banner green';
+    banner.textContent = T('bannerGreen', { all: rs(sum.overall) }) + extra;
+  }
+  renderLimits(s, clean); renderDesigner(s, clean, disc || 0, ''); renderTiles(clean, sum); renderStockCharts(s, clean, disc || 0);
+}
+// Fills the three summary tiles at the top (a dash when there is nothing to show)
+function renderTiles(clean, sum) {
+  const has = !!(sum && sum.count);
+  $('tile-cost').textContent = has ? rs(stockCost(clean)) : '—';
+  $('tile-profit').textContent = has ? signedRs(sum.overall) : '—';
+  $('tile-profit-box').classList.toggle('neg', has && round2(sum.overall) < 0);
+  $('tile-loss').textContent = has ? T('ofCount', { n: sum.lossCount, m: sum.count }) : '—';
+}
+// Draws the two Stock Check charts: total profit by item, and whole-stock profit at each sale %
+function renderStockCharts(s, clean, disc) {
+  if (!clean.length) return $('stock-charts').innerHTML = '';
+  const items = clean.map(c => { const r = priceItem(s, c.purchase, c.tag, disc, c.planned, c.qty); return { label: c.name, value: r.total, cls: statusCls(r.status) }; });
+  const steps = chartSteps(disc).map(d => { const sum = stockAt(s, clean, d); return { label: d + '%', value: sum.overall, cls: sum.lossCount ? 'LOSS' : 'OK', mark: d === disc }; });
+  $('stock-charts').innerHTML = barChart(T('chartItems', { d: disc }), items, legend3()) +
+    barChart(T('chartStock'), steps, '<p class="legend"><i class="bar OK"></i>' + T('legNoLoss') + ' <i class="bar LOSS"></i>' + T('legSomeLoss') + '</p>');
+}
+// Shows the two safe sale limits, each with an Apply button (rounded down to a whole %)
+function renderLimits(s, clean) {
+  const L = safeLimits(s, clean);
+  if (!L) return $('stock-limits').textContent = T('limitsEmpty');
+  const line = (label, x, none) => T(label) + ': ' + (round2(x.value) > 0 ? '<b>' + pct(x.value) + '</b> ' + T('bottleneck', { name: esc(x.name) }) + ' <button data-apply="' +
+    Math.floor(x.value) + '">' + T('apply', { d: Math.floor(x.value) }) + '</button>' : '<b>' + T(none, { name: esc(x.name) }) + '</b>');
+  $('stock-limits').innerHTML = line('limitSafe', L.safe, 'noneCost') + '<br>' + line('limitKeep', L.keep, 'noneTarget');
+}
+// Plain-text stock summary for WhatsApp, built from the same numbers as the banner
+function shareText(s, rows, disc) {
+  const res = rows.map(c => ({ name: c.name, r: priceItem(s, c.purchase, c.tag, disc, c.planned, c.qty) }));
+  const sum = stockSummary(res.map(x => x.r)), names = res.filter(x => x.r.status === 'LOSS').map(x => x.name);
+  return T('waTitle', { d: disc }) + '\n' + T('waBelow', { of: T('ofCount', { n: sum.lossCount, m: sum.count }) }) +
+    (names.length ? ' (' + names.join(', ') + ')' : '') + '\n' + T('waLoss', { x: rs(-sum.lossTotal) }) + '\n' + T('waAll', { x: rs(sum.overall) });
+}
+// ---------- CARD 4: PRICE DESIGNER ----------
+// Builds Card 4's input rows, one per category
+function drawOnline() {
+  $('online-body').innerHTML = CATS.map(c => '<tr><td>' + T('cat_' + c) + '</td>' + ['low', 'high', 'where'].map(f => '<td><input data-c="' + c + '" data-o="' + f +
+    '" type="' + (f === 'where' ? 'text" placeholder="' + T('wherePh') : 'number" min="0') + '" value="' + esc(online[c] && online[c][f]) + '"></td>').join('') + '</tr>').join('');
+}
+// Compares every stock item with the online prices of its category
+function renderDesigner(s, clean, disc, problem) {
+  const checked = {}; CATS.forEach(c => checked[c] = readOnline(online[c]));
+  $('online-msgs').innerHTML = CATS.filter(c => checked[c] && checked[c].error).map(c => msg(T('onlineErr', { cat: T('cat_' + c), err: T(checked[c].error) }))).join('');
+  $('online-tag').hidden = !CATS.some(c => online[c] && TEXT.sampleNote.includes(online[c].where));
+  if (problem || !clean.length) return $('designer-out').innerHTML = msg(problem || T('designerEmpty'));
+  $('designer-out').innerHTML = '<table><tr>' + ['thItem', 'thYourSale', 'thRange', 'thPos', 'thSuggested', 'thNote'].map(k => '<th>' + T(k) + '</th>').join('') + '</tr>' +
+    clean.map(c => {
+      const o = checked[c.cat], r = priceItem(s, c.purchase, c.tag, disc, c.planned, 1), start = '<tr><td>' + esc(c.name) + '</td><td>' + rs(r.sale) + '</td>';
+      if (!o || o.error) return start + '<td colspan="4" class="wrap">' + T(o ? 'fixOnline' : 'addOnline', { cat: T('cat_' + c.cat) }) + '</td></tr>';
+      const x = compareOnline(r, o.low, o.high);
+      return start + '<td>' + rs(o.low) + ' – ' + rs(o.high) + '</td><td><b class="pos-' + x.position.split(' ')[0] + '">' + T('pos_' + x.position.split(' ')[0]) + '</b></td><td>' + rs(x.suggested) +
+        '</td><td class="wrap">' + T('note' + x.note, { low: rs(o.low) }) + '</td></tr>';
+    }).join('') + '</table>';
+}
+// ---------- SAVE, LOAD AND EVENTS ----------
+const SETTINGS = ['fixed', 'pieces', 'extra', 'profit', 'sale-disc'];
+// Saves settings, stock list and online prices in this browser only
+function save() {
+  const data = { stock, isSample, online, lang, rsMode: $('mode-rs').checked }; SETTINGS.forEach(id => data[id] = $(id).value);
+  try { localStorage.setItem('sahidaam', JSON.stringify(data)); } catch (e) { /* storage blocked: app still works */ }
+}
+// Loads saved settings, stock list and online prices, if any
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem('sahidaam')); if (!data) return;
+    SETTINGS.forEach(id => $(id).value = data[id] || '');
+    $(data.rsMode ? 'mode-rs' : 'mode-pct').checked = true;
+    stock = Array.isArray(data.stock) ? data.stock : []; isSample = !!data.isSample;
+    online = data.online && typeof data.online === 'object' ? data.online : {};
+    if (LANGS.includes(data.lang)) lang = data.lang;
+  } catch (e) { /* bad or blocked storage: start fresh */ }
+}
+// Recalculates every card and saves
+function update() {
+  const s = readSettings(); renderCosts(s); renderItem(s); renderStock(s); save();
+}
+// Sets every loss item's planned sale price to its lowest no-loss shelf price
+function fixLossItems() {
+  const s = readSettings(), disc = val('sale-disc');
+  if (s.error || !discOk(disc)) return $('fix-msg').textContent = T('fixOrDisc');
+  const fixes = lossFixes(s, cleanRows(), disc || 0); fixes.forEach(f => stock[f.i].planned = String(f.planned));
+  $('fix-msg').textContent = T(fixes.length === 1 ? 'fixedOne' : 'fixedMany', { n: fixes.length });
+}
+// Opens WhatsApp with the stock summary as a plain link (no phone number, no API)
+function shareStock() {
+  const s = readSettings(), disc = val('sale-disc'), rows = cleanRows();
+  if (s.error || !discOk(disc) || !rows.length) return $('fix-msg').textContent = T('nothingShare');
+  window.open('https://wa.me/?text=' + encodeURIComponent(shareText(s, rows, disc || 0)), '_blank');
+}
+document.addEventListener('input', e => {
+  const d = e.target.dataset;
+  if (d.i !== undefined) stock[d.i][d.f] = e.target.value;
+  if (d.c !== undefined) online[d.c] = { ...online[d.c], [d.o]: e.target.value };
+  update();
+});
+document.addEventListener('click', e => {
+  const t = e.target; if (t.id === 'share') return shareStock();
+  if (t.dataset.lang) { lang = t.dataset.lang; $('fix-msg').textContent = ''; applyLang(); drawOnline(); drawStock(); return update(); }
+  if (t.dataset.apply !== undefined) { $('sale-disc').value = t.dataset.apply; return update(); }
+  if (t.id === 'add') stock.push({ name: '', cat: 'Other', qty: '1', purchase: '', tag: '', planned: '' });
+  else if (t.id === 'sample') {
+    stock = SAMPLE.map(it => ({ ...it })); isSample = true;
+    for (const c in SAMPLE_ONLINE) online[c] = { low: SAMPLE_ONLINE[c][0], high: SAMPLE_ONLINE[c][1], where: T('sampleNote') };
+    drawOnline();
+  } else if (t.id === 'clear') { stock = []; isSample = false; }
+  else if (t.id === 'fix') fixLossItems();
+  else if (t.dataset.del !== undefined) stock.splice(Number(t.dataset.del), 1);
+  else return;
+  drawStock(); update();
+});
+// ---------- TESTS (type runTests() in the browser console) ----------
+// Checks the maths against the playbook test cases and prints PASS or FAIL for each
+function runTests() {
+  let passed = 0, total = 0; const keepLang = lang; lang = 'en';
+  const check = (name, got, want) => {
+    total++; if (got === want) passed++; console.log((got === want ? 'PASS ' : 'FAIL ') + name + ': got ' + got + ', expected ' + want); };
+  const s = { fixedPP: fixedPerPiece(30000, 300), extra: 20, mode: 'pct', profit: 25 };
+  const t1 = priceItem(s, 400, 799, 0, null, 1);
+  check('T1 fixedPerPiece', round2(s.fixedPP), 100); check('T1 fullCost', round2(t1.full), 520); check('T1 minPrice', round2(t1.full), 520);
+  check('T1 target', round2(t1.target), 650); check('T1 shelf', shelfPrice(t1.target), 659);
+  const t2 = priceItem(s, 400, 799, 20, null, 1);
+  check('T2 sale', round2(t2.sale), 639.2); check('T2 profit', round2(t2.profit), 119.2);
+  check('T2 % on cost', round2(t2.pct), 22.92); check('T2 status', t2.status, 'LOW PROFIT');
+  const t3 = priceItem(s, 400, 799, 40, null, 1);
+  check('T3 sale', round2(t3.sale), 479.4); check('T3 profit', round2(t3.profit), -40.6); check('T3 status', t3.status, 'LOSS');
+  check('T4 maxSafeDiscount', round2(maxDiscount(t1.full, 799)), 34.92);
+  check('T4 maxTargetDiscount', round2(maxDiscount(t1.target, 799)), 18.65);
+  const want = [['Kurti', 559.3, 39.3, 786, 'LOW PROFIT', false], ['Jeans', 769.3, -50.7, -760.5, 'LOSS', true],
+    ['T-shirt', 349.3, 79.3, 3965, 'OK', false]];
+  const t5 = SAMPLE.map(it => priceItem(s, +it.purchase, +it.tag, 30, null, +it.qty));
+  t5.forEach((r, k) => {
+    const [n, sale, profit, tot, st, hid] = want[k];
+    check('T5 ' + n + ' sale', round2(r.sale), sale); check('T5 ' + n + ' profit', round2(r.profit), profit);
+    check('T5 ' + n + ' total', round2(r.total), tot); check('T5 ' + n + ' status', r.status, st);
+    check('T5 ' + n + ' hidden loss', r.hidden, hid);
+  });
+  const sum = stockSummary(t5);
+  check('T5 loss items', sum.lossCount + ' of ' + sum.count, '1 of 3');
+  check('T5 loss total', rs(-sum.lossTotal), rs(760.5)); check('T5 overall', rs(sum.overall), rs(3990.5));
+  const t6 = priceItem(s, 400, 799, 30, 500, 20);
+  check('T6 profit', round2(t6.profit), -20); check('T6 total', round2(t6.total), -400); check('T6 status', t6.status, 'LOSS'); check('T6 hidden loss', t6.hidden, true);
+  check('T7 fixedPerPiece', fixedPerPiece(0, null), 0); check('T7 no NaN', Number.isNaN(fullCost(400, 20, fixedPerPiece(0, null))), false);
+  const rows = SAMPLE.map((it, i) => ({ ...checkRow(it), i, name: it.name, cat: it.cat }));
+  const at = (list, d) => stockAt(s, list, d);
+  const L = safeLimits(s, rows);
+  check('T8 no-loss limit', round2(L.safe.value) + ' % ' + L.safe.name, '25.39 % Jeans');
+  check('T8 keep-target limit', round2(L.keep.value) + ' % ' + L.keep.name, '6.73 % Jeans');
+  const t9 = at(rows, Math.floor(L.safe.value));
+  check('T9 applied discount', Math.floor(L.safe.value), 25); check('T9 items below cost', t9.lossCount, 0); check('T9 overall', round2(t9.overall), 6861.25);
+  const fixes = lossFixes(s, rows, 30), fixed = rows.map(c => ({ ...c, planned: (fixes.find(f => f.i === c.i) || {}).planned || c.planned }));
+  const jeans = priceItem(s, 700, 1099, 30, fixed[1].planned, 15);
+  check('T10 rows changed', fixes.map(f => f.i).join(','), '1'); check('T10 Jeans planned', fixed[1].planned, 829);
+  check('T10 Jeans profit', round2(jeans.profit), 9); check('T10 Jeans total', round2(jeans.total), 135); check('T10 Jeans status', jeans.status, 'LOW PROFIT');
+  check('T10 below cost', at(fixed, 30).lossCount, 0); check('T10 overall', round2(at(fixed, 30).overall), 4886);
+  check('T10 Kurti, T-shirt untouched', [fixed[0].planned, fixed[2].planned].join(','), ',');
+  const want11 = [[559.3, 'IN RANGE', 659, 3], [769.3, 'BELOW ONLINE', 1029, 2], [349.3, 'IN RANGE', 339, 3]];
+  rows.forEach((c, k) => {
+    const r = priceItem(s, c.purchase, c.tag, 30, null, 1), o = readOnline({ low: SAMPLE_ONLINE[c.cat][0], high: SAMPLE_ONLINE[c.cat][1] });
+    const x = compareOnline(r, o.low, o.high), [sale, pos, sug, note] = want11[k];
+    check('T11 ' + c.name, round2(r.sale) + ' ' + x.position + ' ' + x.suggested + ' note ' + x.note, sale + ' ' + pos + ' ' + sug + ' note ' + note);
+  });
+  check('T11 note 3 amount', T('note3', { low: rs(499) }).includes('₹499'), true);
+  const text = shareText(s, rows, 30);
+  ['1 of 3', 'Jeans', '₹760.50', '₹3,990.50'].forEach(p => check('T12 WhatsApp text has ' + p, text.includes(p), true));
+  const bad = readOnline({ low: '900', high: '800' });
+  check('T13 message shown', !!(bad && bad.error), true); check('T13 no NaN', /NaN/.test(JSON.stringify(bad)), false);
+  check('T14 stock cost tile', round2(stockCost(rows)), 26000); check('T14 chart steps', chartSteps(25).join(','), '0,10,20,25,30,40,50,60,70');
+  check('T14 short labels', [3990.5, -760.5, 123456, 0, -0.2].map(shortRs).join(' '), '₹4.0k -₹761 ₹1.2L ₹0 ₹0');
+  check('T14 chart no NaN', /NaN|Infinity|undefined/.test(barChart('t', [{ label: 'a', value: 0, cls: 'OK' }, { label: 'b', value: -5, cls: 'LOSS' }]) +
+    barChart('t', [{ label: 'z', value: 0, cls: 'OK' }])), false);
+  const vars = t => (t.match(/\{\w+\}/g) || []).sort().join();
+  check('T15 every text has English, Hindi and Bengali', Object.values(TEXT).every(r => r.length === 3 && r.every(x => x)), true);
+  check('T15 same {blanks} in every language', Object.keys(TEXT).filter(k => TEXT[k].some(x => vars(x) !== vars(TEXT[k][0]))).join(), '');
+  lang = 'hi'; check('T15 Hindi status', T('st_LOSS'), 'नुक़सान'); check('T15 Hindi WhatsApp', shareText(s, rows, 30).includes('3 में से 1'), true);
+  lang = 'bn'; check('T15 Bengali status', T('st_LOSS'), 'লোকসান'); check('T15 Bengali WhatsApp', shareText(s, rows, 30).includes('₹3,990.50'), true);
+  lang = keepLang;
+  console.log(passed + ' of ' + total + ' tests passed'); return passed === total ? 'ALL PASS' : 'SOME FAILED';
+}
+load(); applyLang(); drawOnline(); drawStock(); update();
+</script>
+</body>
+</html>
